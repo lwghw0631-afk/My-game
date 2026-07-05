@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مثّل ولا تحكي">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>مثّل ولا تحكي</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Bebas+Neue&display=swap');
+
+  :root{
+    --bg: #0d0b14;
+    --spot: #ffcf4d;
+    --spot-dim: #a8862f;
+    --card: #17131f;
+    --line: #2c2438;
+    --team-a: #ff5d5d;
+    --team-b: #4dc4ff;
+    --text: #f2ede3;
+    --text-dim: #93899e;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; height:100%; background:var(--bg); color:var(--text); font-family:'Tajawal', sans-serif; overflow-x:hidden;}
+  body{
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,207,77,0.10), transparent 60%);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding: 22px 16px 40px;
+  }
+
+  .eyebrow{ font-size: 12px; letter-spacing: 0.15em; color: var(--spot-dim); font-weight:700;}
+  h1{ font-size: 34px; font-weight:900; margin: 4px 0 16px; color: var(--text); text-shadow: 0 0 30px rgba(255,207,77,0.25); }
+  h1 span{color: var(--spot);}
+
+  .scoreboard{ display:flex; gap:10px; width:100%; max-width:430px; margin-bottom: 14px; }
+  .score{ flex:1; background: var(--card); border:1px solid var(--line); border-radius:14px; padding: 10px 14px; text-align:center; }
+  .score .name{font-size:12px; color:var(--text-dim); font-weight:700;}
+  .score .val{font-family:'Bebas Neue'; font-size:32px; line-height:1.1;}
+  .score.a .val{color:var(--team-a);}
+  .score.b .val{color:var(--team-b);}
+  .score .btns{display:flex; gap:6px; justify-content:center; margin-top:4px;}
+  .score .btns button{ width:28px; height:28px; border-radius:8px; border:1px solid var(--line); background:#221c30; color:var(--text); font-size:16px; cursor:pointer; }
+
+  .turn-indicator{ font-size:13px; color:var(--text-dim); margin-bottom:14px; font-weight:500; }
+  .turn-indicator b{color:var(--spot);}
+
+  .stage{ width:100%; max-width:430px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 20px 18px; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+
+  .api-key-row{ display:flex; gap:8px; margin-bottom:6px; }
+  .api-key-row input{
+    flex:1; background:#1e1829; border:1px solid var(--line); border-radius:10px; color:var(--text);
+    padding:9px 12px; font-size:12px; font-family:'Tajawal'; direction:ltr; text-align:right;
+  }
+  .api-key-row input::placeholder{ color: var(--text-dim); }
+  .api-key-row button{ background:var(--spot); color:#231a05; border:none; border-radius:10px; padding:0 16px; font-weight:900; font-size:12.5px; cursor:pointer; }
+  .api-key-status{ font-size:10.5px; color:var(--text-dim); text-align:center; margin-bottom:12px; }
+  .api-key-status.on{ color:#5dd685; }
+
+  .poster-img{ width:170px; height:250px; object-fit:cover; border-radius:12px; margin:0 auto 12px; display:block; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .poster-loading{ width:170px; height:250px; margin:0 auto 12px; border-radius:12px; background:#1e1829; display:flex; align-items:center; justify-content:center; color:var(--text-dim); font-size:12px; }
+
+  .category-select{ display:flex; gap:7px; flex-wrap:wrap; justify-content:center; margin-bottom:16px; }
+  .cat-chip{ padding: 6px 13px; border-radius: 999px; border:1px solid var(--line); background:#1e1829; color: var(--text-dim); font-size:12.5px; cursor:pointer; font-weight:700; transition: all .15s ease; }
+  .cat-chip.active{ background: var(--spot); border-color:var(--spot); color:#231a05; }
+  .cat-controls{ display:flex; gap:8px; justify-content:center; margin-bottom:10px; }
+  .cat-controls button{ font-size:11px; padding:4px 10px; border-radius:8px; border:1px solid var(--line); background:#1e1829; color:var(--text-dim); cursor:pointer; }
+
+  .card-window{ min-height: 210px; display:flex; align-items:center; justify-content:center; text-align:center; position:relative; }
+  .prompt-idle{ color: var(--text-dim); font-size:14px; max-width:290px; line-height:1.7;}
+  .difficulty-tag{ font-size:12px; font-weight:900; padding: 3px 12px; border-radius:999px; display:inline-block; margin-bottom:10px; }
+  .diff-easy{background:rgba(93,214,133,0.15); color:#5dd685;}
+  .diff-medium{background:rgba(255,207,77,0.15); color:#ffcf4d;}
+  .diff-hard{background:rgba(255,93,93,0.15); color:#ff5d5d;}
+
+  .word{ font-size:36px; font-weight:900; line-height:1.2; color:var(--text); max-width: 320px; }
+  .word.ltr{ direction:ltr; font-family:'Bebas Neue'; font-size:42px; }
+  .word.hidden-word{ filter: blur(14px); user-select:none; }
+  .tap-hint{ font-size:12px; color:var(--text-dim); margin-top:10px;}
+
+  .marquee{
+    width: 220px; height:130px; border-radius:14px; margin: 0 auto 14px;
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    border: 2px solid rgba(255,255,255,0.15);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 0 40px rgba(255,255,255,0.05);
+    position:relative; overflow:hidden;
+  }
+  .marquee::before{
+    content:"🎬"; font-size:26px; position:absolute; top:8px; right:10px; opacity:0.6;
+  }
+  .marquee .m-label{ font-family:'Bebas Neue'; letter-spacing:0.1em; font-size:11px; color:rgba(255,255,255,0.75); }
+
+  .timer-row{ display:flex; align-items:center; justify-content:center; gap:16px; margin: 16px 0 6px; }
+  .timer{ font-family:'Bebas Neue'; font-size:38px; color:var(--spot); min-width: 90px; text-align:center; font-variant-numeric: tabular-nums; }
+  .timer.low{ color: var(--team-a); }
+
+  .controls{ display:flex; gap:10px; margin-top: 14px; }
+  button.primary{ flex:2; background: var(--spot); color:#231a05; border:none; border-radius:14px; font-weight:900; font-size:17px; padding: 14px 0; cursor:pointer; }
+  button.secondary{ flex:1; background: #1e1829; color:var(--text); border:1px solid var(--line); border-radius:14px; font-size:13px; cursor:pointer; }
+  button.result-btn{ flex:1; border:none; border-radius:14px; font-weight:900; font-size:16px; padding:14px 0; cursor:pointer; color:#fff; }
+  .got-it{ background:#2e9e5b; }
+  .skip-it{ background:#3a3245; color: var(--text-dim); }
+
+  .time-select{ display:flex; gap:8px; justify-content:center; margin-top:12px; }
+  .time-chip{ padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:#1e1829; color:var(--text-dim); font-size:12px; cursor:pointer; }
+  .time-chip.active{ border-color:var(--spot); color:var(--spot); }
+
+  .footer-note{ margin-top:20px; font-size:11px; color:var(--text-dim); text-align:center; max-width:320px; line-height:1.6; }
+  .word-count{ font-size:11px; color:var(--text-dim); text-align:center; margin-top:8px; }
+</style>
+</head>
+<body>
+
+  <div class="eyebrow">بدون كلام · بدون إشارة للأحرف · فقط تمثيل</div>
+  <h1>مثّل ولا <span>تحكي</span></h1>
+
+  <div class="scoreboard">
+    <div class="score a">
+      <div class="name">الفريق الأحمر</div>
+      <div class="val" id="scoreA">0</div>
+      <div class="btns"><button onclick="adjustScore('A',-1)">−</button><button onclick="adjustScore('A',1)">+</button></div>
+    </div>
+    <div class="score b">
+      <div class="name">الفريق الأزرق</div>
+      <div class="val" id="scoreB">0</div>
+      <div class="btns"><button onclick="adjustScore('B',-1)">−</button><button onclick="adjustScore('B',1)">+</button></div>
+    </div>
+  </div>
+
+  <div class="turn-indicator">يمثّل الآن: <b id="turnLabel">الفريق الأحمر</b></div>
+
+  <div class="stage">
+    <div class="api-key-row">
+      <input type="password" id="apiKeyInput" placeholder="مفتاح TMDB API (اختياري لعرض البوسترات الحقيقية)" />
+      <button id="apiKeyBtn" onclick="saveApiKey()">حفظ</button>
+    </div>
+    <div class="api-key-status" id="apiKeyStatus">بدون مفتاح: بطاقة سينمائية ملونة بدل البوستر الحقيقي</div>
+
+    <div class="cat-controls">
+      <button onclick="selectAll()">تحديد الكل</button>
+      <button onclick="selectNone()">إلغاء الكل</button>
+    </div>
+    <div class="category-select" id="catSelect"></div>
+
+    <div class="card-window" id="cardWindow">
+      <div class="prompt-idle">اختر الفئات، سلّم الجوال للممثل، ثم اضغط "اظهار الكلمة". غيره ما يشوف الشاشة.</div>
+    </div>
+
+    <div class="timer-row">
+      <button class="secondary" onclick="adjustTimer(-10)" style="flex:0 0 44px;">−١٠</button>
+      <div class="timer" id="timerDisplay">60</div>
+      <button class="secondary" onclick="adjustTimer(10)" style="flex:0 0 44px;">+١٠</button>
+    </div>
+    <div class="time-select" id="timeSelect"></div>
+
+    <div class="controls" id="mainControls">
+      <button class="primary" id="mainBtn" onclick="mainAction()">اظهار الكلمة</button>
+    </div>
+
+    <div class="word-count" id="wordCount"></div>
+  </div>
+
+  <div class="footer-note">ملاحظة: بطاقات الأفلام والمسلسلات مصممة بشكل بطاقة سينمائية بدون بوسترات حقيقية لأسباب حقوق الملكية — بس الاسم والصعوبة واضحين.</div>
+
+<script>
+// كل الفئات بالعربي إلا الأفلام والمسلسلات (أسماء أجنبية معروفة) — 40 كلمة لكل فئة
+const words = {
+  "🐾 الحيوانات": [
+    ["فيل","سهل"],["قطة","سهل"],["كلب","سهل"],["أسد","سهل"],["حصان","سهل"],["دجاجة","سهل"],["سلحفاة","سهل"],
+    ["بقرة","سهل"],["خروف","سهل"],["أرنب","سهل"],["سمكة","سهل"],["بطة","سهل"],["حمار","سهل"],["عصفور","سهل"],["ديك","سهل"],
+    ["قرد","متوسط"],["زرافة","متوسط"],["نمر","متوسط"],["بطريق","متوسط"],["طاووس","متوسط"],["غوريلا","متوسط"],
+    ["فلامينغو","متوسط"],["أخطبوط","متوسط"],["نعامة","متوسط"],["ثعلب","متوسط"],["ذئب","متوسط"],["دب","متوسط"],
+    ["كنغر","متوسط"],["تمساح","متوسط"],["جمل","متوسط"],
+    ["حرباء","صعب"],["كسلان","صعب"],["خلد الماء","صعب"],["وطواط","صعب"],["فهد","صعب"],["قنديل البحر","صعب"],
+    ["فقمة","صعب"],["حبار","صعب"],["عقرب","صعب"],["نيص","صعب"]
+  ],
+  "👷 المهن": [
+    ["طبيب","سهل"],["معلم","سهل"],["طباخ","سهل"],["شرطي","سهل"],["ممرضة","سهل"],["مزارع","سهل"],["خباز","سهل"],
+    ["بائع","سهل"],["سائق","سهل"],["حارس أمن","سهل"],["بستاني","سهل"],["جندي","سهل"],["إطفائي","سهل"],
+    ["صياد سمك","سهل"],["لاعب كرة قدم","سهل"],
+    ["مهندس","متوسط"],["محامي","متوسط"],["طيار","متوسط"],["نجار","متوسط"],["حلاق","متوسط"],["مصمم أزياء","متوسط"],
+    ["صحفي","متوسط"],["ممثل","متوسط"],["مغني","متوسط"],["عازف موسيقى","متوسط"],["سبّاك","متوسط"],["كهربائي","متوسط"],
+    ["خياط","متوسط"],["دليل سياحي","متوسط"],["مضيف طيران","متوسط"],
+    ["رائد فضاء","صعب"],["مترجم","صعب"],["قاضي","صعب"],["عالم آثار","صعب"],["محقق جنائي","صعب"],["طبيب بيطري","صعب"],
+    ["مهندس معماري","صعب"],["عالم فلك","صعب"],["غواص","صعب"],["مروض حيوانات","صعب"]
+  ],
+  "⚽ الرياضة": [
+    ["كرة القدم","سهل"],["كرة السلة","سهل"],["السباحة","سهل"],["الجري","سهل"],["كرة الطائرة","سهل"],
+    ["ركوب الدراجة","سهل"],["تنس الطاولة","سهل"],["الجمباز","سهل"],["الغولف","سهل"],["البولينغ","سهل"],
+    ["القفز العالي","سهل"],["حبل النط","سهل"],["كرة اليد","سهل"],["الملاكمة","سهل"],["رفع الأثقال","سهل"],
+    ["التنس","متوسط"],["الرماية بالسهم","متوسط"],["الجودو","متوسط"],["الكاراتيه","متوسط"],["ركوب الخيل","متوسط"],
+    ["التزلج على الجليد","متوسط"],["سباق السيارات","متوسط"],["الغطس","متوسط"],["كرة الماء","متوسط"],
+    ["الدراجة النارية","متوسط"],["المصارعة","متوسط"],["التجديف","متوسط"],["ركوب الأمواج","متوسط"],
+    ["رمي الرمح","متوسط"],["رمي الجلة","متوسط"],
+    ["القفز بالزانة","صعب"],["الرماية بالبندقية","صعب"],["القفز بالحواجز (فروسية)","صعب"],["التزلج الحر","صعب"],
+    ["سباق التتابع","صعب"],["الكرلينغ","صعب"],["البنتاثلون","صعب"],["سباق الماراثون","صعب"],["الشطرنج","صعب"],["الترياثلون","صعب"]
+  ],
+  "🍔 الطعام": [
+    ["تفاحة","سهل"],["موز","سهل"],["برتقال","سهل"],["بيتزا","سهل"],["برجر","سهل"],["أرز","سهل"],["بطيخ","سهل"],
+    ["آيسكريم","سهل"],["قهوة","سهل"],["خبز","سهل"],["بيض","سهل"],["حليب","سهل"],["عسل","سهل"],["شاي","سهل"],["تمر","سهل"],
+    ["دجاج مشوي","متوسط"],["شاورما","متوسط"],["سمك مقلي","متوسط"],["كنافة","متوسط"],["سوشي","متوسط"],["حساء","متوسط"],
+    ["فلافل","متوسط"],["كباب","متوسط"],["معكرونة","متوسط"],["بطاطا مقلية","متوسط"],["سلطة","متوسط"],
+    ["فطيرة تفاح","متوسط"],["تشيز كيك","متوسط"],["بقلاوة","متوسط"],["حمص","متوسط"],
+    ["طبق قواقع فرنسي","صعب"],["كافيار","صعب"],["رامن","صعب"],["باييلا","صعب"],["تندوري","صعب"],
+    ["سمك سلمون مدخن","صعب"],["لحم مشوي بالفحم","صعب"],["زلابية صينية","صعب"],["تيراميسو","صعب"],["فوا غرا","صعب"]
+  ],
+  "🎭 أفعال وحركات": [
+    ["النوم","سهل"],["الرقص","سهل"],["الطبخ","سهل"],["القيادة","سهل"],["الصلاة","سهل"],["العطس","سهل"],
+    ["الضحك","سهل"],["البكاء","سهل"],["القراءة","سهل"],["الكتابة","سهل"],["الأكل","سهل"],["الشرب","سهل"],
+    ["الغناء","سهل"],["المشي","سهل"],["الجري","سهل"],
+    ["التصوير بالسيلفي","متوسط"],["العزف على الجيتار","متوسط"],["التزلج","متوسط"],["غسل الملابس","متوسط"],
+    ["الحلاقة","متوسط"],["كي الملابس","متوسط"],["تنظيف الأسنان","متوسط"],["ركن السيارة","متوسط"],
+    ["تسلق الجبال","متوسط"],["القفز بالحبل","متوسط"],["لعب الشطرنج","متوسط"],["الرسم","متوسط"],
+    ["الخياطة","متوسط"],["صيد السمك","متوسط"],["ركوب الدراجة","متوسط"],
+    ["التأمل","صعب"],["نزع القنبلة","صعب"],["التجديف بقارب","صعب"],["القفز بالمظلة","صعب"],["الغوص تحت الماء","صعب"],
+    ["تسلق الحبل","صعب"],["الهبوط بالمظلة الشراعية","صعب"],["ترويض أسد","صعب"],["صناعة الفخار","صعب"],["البرمجة على الحاسوب","صعب"]
+  ],
+  "😲 المشاعر": [
+    ["سعيد","سهل"],["حزين","سهل"],["غاضب","سهل"],["خائف","سهل"],["ممل","سهل"],["متحمس","سهل"],
+    ["متعب","سهل"],["جائع","سهل"],["عطشان","سهل"],["نعسان","سهل"],["مرتاح","سهل"],["متوتر","سهل"],
+    ["مندهش","سهل"],["فرحان","سهل"],["يشعر بالقوة","سهل"],
+    ["متفاجئ","متوسط"],["غيور","متوسط"],["محرج","متوسط"],["فخور","متوسط"],["قلق","متوسط"],["متفائل","متوسط"],
+    ["متشائم","متوسط"],["مذهول","متوسط"],["مرتبك","متوسط"],["خجول","متوسط"],["واثق","متوسط"],
+    ["يائس","متوسط"],["مرتاب","متوسط"],["متحير","متوسط"],["مستاء","متوسط"],
+    ["نادم","صعب"],["حاقد","صعب"],["متسامح","صعب"],["مرعوب","صعب"],["منبهر","صعب"],["متحسر","صعب"],
+    ["مصدوم","صعب"],["متجاهل","صعب"],["متأمل بعمق","صعب"],["حائر بشدة","صعب"]
+  ],
+  "📍 أماكن": [
+    ["المدرسة","سهل"],["المستشفى","سهل"],["المطعم","سهل"],["المطار","سهل"],["الشاطئ","سهل"],["السوق","سهل"],
+    ["المسجد","سهل"],["الحديقة","سهل"],["البيت","سهل"],["المسبح","سهل"],["الملعب","سهل"],["السينما","سهل"],
+    ["الفندق","سهل"],["المكتبة","سهل"],["الجامعة","سهل"],
+    ["السجن","متوسط"],["صالة الألعاب الرياضية","متوسط"],["المصنع","متوسط"],["محطة القطار","متوسط"],["المتحف","متوسط"],
+    ["حديقة الحيوان","متوسط"],["المزرعة","متوسط"],["الصحراء","متوسط"],["الغابة","متوسط"],["الجبل","متوسط"],
+    ["الميناء","متوسط"],["محطة الوقود","متوسط"],["المخبز","متوسط"],["الصيدلية","متوسط"],["البنك","متوسط"],
+    ["محطة الفضاء","صعب"],["الغواصة","صعب"],["القطب الشمالي","صعب"],["البركان","صعب"],["الكهف","صعب"],
+    ["المنارة","صعب"],["المحكمة","صعب"],["معمل الكيمياء","صعب"],["حقل ألغام","صعب"],["مصفاة نفط","صعب"]
+  ],
+  "🔧 أدوات وأشياء": [
+    ["هاتف","سهل"],["مقص","سهل"],["مظلة","سهل"],["ساعة","سهل"],["نظارة","سهل"],["مفتاح","سهل"],["كرسي","سهل"],
+    ["مروحة","سهل"],["طاولة","سهل"],["حقيبة","سهل"],["كتاب","سهل"],["قلم","سهل"],["حذاء","سهل"],
+    ["مصباح يدوي","سهل"],["فرشاة أسنان","سهل"],
+    ["مكنسة","متوسط"],["مصباح","متوسط"],["طائرة ورقية","متوسط"],["آلة حاسبة","متوسط"],["مرآة","متوسط"],
+    ["ثلاجة","متوسط"],["غسالة ملابس","متوسط"],["فرن","متوسط"],["مكواة","متوسط"],["كاميرا","متوسط"],
+    ["ميكروفون","متوسط"],["سماعات","متوسط"],["لوحة مفاتيح","متوسط"],["شاحن هاتف","متوسط"],["دراجة هوائية","متوسط"],
+    ["بوصلة","صعب"],["مجهر","صعب"],["تلسكوب","صعب"],["سماعة طبيب","صعب"],["مقياس حرارة","صعب"],
+    ["مولد كهربائي","صعب"],["رافعة شوكية","صعب"],["جهاز استشعار","صعب"],["طابعة ثلاثية الأبعاد","صعب"],["مضخة مياه","صعب"]
+  ],
+  "🎬 أفلام": [
+    ["Titanic","سهل"],["Frozen","سهل"],["Jaws","سهل"],["Home Alone","سهل"],["The Lion King","سهل"],
+    ["Toy Story","سهل"],["Shrek","سهل"],["The Avengers","سهل"],["Finding Nemo","سهل"],["Aladdin","سهل"],
+    ["Cinderella","سهل"],["Up","سهل"],["Minions","سهل"],["The Incredibles","سهل"],["Coco","سهل"],
+    ["Inception","متوسط"],["Jurassic Park","متوسط"],["Spider-Man","متوسط"],["Avatar","متوسط"],["Joker","متوسط"],
+    ["Gladiator","متوسط"],["The Dark Knight","متوسط"],["Iron Man","متوسط"],["Black Panther","متوسط"],
+    ["The Hunger Games","متوسط"],["Deadpool","متوسط"],["Rocky","متوسط"],["Django Unchained","متوسط"],
+    ["Forrest Gump","متوسط"],["Fight Club","متوسط"],
+    ["The Matrix","صعب"],["Interstellar","صعب"],["The Godfather","صعب"],["Parasite","صعب"],["Pulp Fiction","صعب"],
+    ["No Country for Old Men","صعب"],["The Shawshank Redemption","صعب"],["Whiplash","صعب"],
+    ["The Prestige","صعب"],["There Will Be Blood","صعب"]
+  ],
+  "📺 مسلسلات": [
+    ["Friends","سهل"],["Squid Game","سهل"],["Money Heist","سهل"],["Wednesday","سهل"],["The Simpsons","سهل"],
+    ["SpongeBob SquarePants","سهل"],["Modern Family","سهل"],["Full House","سهل"],["How I Met Your Mother","سهل"],
+    ["Brooklyn Nine-Nine","سهل"],["Avatar The Last Airbender","سهل"],["Ben 10","سهل"],["Tom and Jerry","سهل"],
+    ["Scooby-Doo","سهل"],["Family Guy","سهل"],
+    ["Breaking Bad","متوسط"],["Stranger Things","متوسط"],["Game of Thrones","متوسط"],["The Office","متوسط"],
+    ["Prison Break","متوسط"],["Narcos","متوسط"],["Vikings","متوسط"],["Rick and Morty","متوسط"],["Sherlock","متوسط"],
+    ["Better Call Saul","متوسط"],["The Boys","متوسط"],["House of Cards","متوسط"],["Suits","متوسط"],
+    ["The Witcher","متوسط"],["Ozark","متوسط"],
+    ["Silo","صعب"],["Peaky Blinders","صعب"],["Black Mirror","صعب"],["Dark","صعب"],["The Crown","صعب"],
+    ["Chernobyl","صعب"],["True Detective","صعب"],["Fargo","صعب"],["Mindhunter","صعب"],["The Wire","صعب"]
+  ]
+};
+
+const isTitleCategory = (cat) => cat.includes("أفلام") || cat.includes("مسلسلات");
+const isMovieCategory = (cat) => cat.includes("أفلام");
+
+let activeCategories = new Set(Object.keys(words));
+let scores = {A:0, B:0};
+let turn = 'A';
+let timeLimit = 60;
+let timeLeft = 60;
+let timerInterval = null;
+let state = 'idle';
+let currentWord = null;
+let currentCat = null;
+let recentlyUsed = [];
+let tmdbApiKey = '';
+let posterRequestId = 0;
+
+function saveApiKey(){
+  const val = document.getElementById('apiKeyInput').value.trim();
+  tmdbApiKey = val;
+  const status = document.getElementById('apiKeyStatus');
+  if(tmdbApiKey){
+    status.textContent = 'تم الحفظ لهذه الجلسة — رح تظهر بوسترات حقيقية للأفلام والمسلسلات';
+    status.classList.add('on');
+  } else {
+    status.textContent = 'بدون مفتاح: بطاقة سينمائية ملونة بدل البوستر الحقيقي';
+    status.classList.remove('on');
+  }
+}
+
+async function fetchPoster(title, type){
+  if(!tmdbApiKey) return null;
+  try{
+    const endpoint = type === 'movie' ? 'movie' : 'tv';
+    const url = `https://api.themoviedb.org/3/search/${endpoint}?api_key=${encodeURIComponent(tmdbApiKey)}&query=${encodeURIComponent(title)}`;
+    const res = await fetch(url);
+    if(!res.ok) return null;
+    const data = await res.json();
+    if(data.results && data.results.length && data.results[0].poster_path){
+      return `https://image.tmdb.org/t/p/w500${data.results[0].poster_path}`;
+    }
+  } catch(e){ console.error('TMDB fetch failed', e); }
+  return null;
+}
+
+const marqueeGradients = [
+  'linear-gradient(135deg,#ff5d5d,#a8862f)',
+  'linear-gradient(135deg,#4dc4ff,#8a5dff)',
+  'linear-gradient(135deg,#ffcf4d,#ff8a3d)',
+  'linear-gradient(135deg,#5dd685,#2e9e5b)',
+  'linear-gradient(135deg,#a8862f,#ffcf4d)'
+];
+
+function renderCategories(){
+  const el = document.getElementById('catSelect');
+  el.innerHTML = '';
+  Object.keys(words).forEach(cat=>{
+    const chip = document.createElement('div');
+    chip.className = 'cat-chip' + (activeCategories.has(cat) ? ' active' : '');
+    chip.textContent = cat;
+    chip.onclick = () => {
+      if(activeCategories.has(cat)){
+        if(activeCategories.size > 1) activeCategories.delete(cat);
+      } else { activeCategories.add(cat); }
+      renderCategories();
+      updateWordCount();
+    };
+    el.appendChild(chip);
+  });
+  updateWordCount();
+}
+
+function selectAll(){ activeCategories = new Set(Object.keys(words)); renderCategories(); }
+function selectNone(){
+  const first = Object.keys(words)[0];
+  activeCategories = new Set([first]);
+  renderCategories();
+}
+
+function updateWordCount(){
+  let total = 0;
+  activeCategories.forEach(cat => total += words[cat].length);
+  document.getElementById('wordCount').textContent = `${total} كلمة متاحة من ${activeCategories.size} فئة`;
+}
+
+function renderTimeChips(){
+  const el = document.getElementById('timeSelect');
+  el.innerHTML = '';
+  [30,45,60,90].forEach(t=>{
+    const chip = document.createElement('div');
+    chip.className = 'time-chip' + (t===timeLimit ? ' active' : '');
+    chip.textContent = t+' ث';
+    chip.onclick = () => {
+      if(state==='running') return;
+      timeLimit = t; timeLeft = t;
+      updateTimerDisplay();
+      renderTimeChips();
+    };
+    el.appendChild(chip);
+  });
+}
+
+function adjustScore(team, delta){
+  scores[team] = Math.max(0, scores[team]+delta);
+  document.getElementById('scoreA').textContent = scores.A;
+  document.getElementById('scoreB').textContent = scores.B;
+}
+
+function updateTurnLabel(){
+  document.getElementById('turnLabel').textContent = turn==='A' ? 'الفريق الأحمر' : 'الفريق الأزرق';
+}
+
+function adjustTimer(delta){
+  if(state==='running') return;
+  timeLimit = Math.max(10, timeLimit+delta);
+  timeLeft = timeLimit;
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay(){
+  const d = document.getElementById('timerDisplay');
+  d.textContent = timeLeft;
+  d.classList.toggle('low', timeLeft <= 10 && state==='running');
+}
+
+function diffClassOf(d){
+  if(d === 'سهل') return 'diff-easy';
+  if(d === 'متوسط') return 'diff-medium';
+  return 'diff-hard';
+}
+
+function pickWord(){
+  const pool = [];
+  activeCategories.forEach(cat=>{
+    words[cat].forEach(w => pool.push([cat, w[0], w[1]]));
+  });
+  let choices = pool.filter(w => !recentlyUsed.includes(w[1]));
+  if(choices.length === 0){ recentlyUsed = []; choices = pool; }
+  const pick = choices[Math.floor(Math.random()*choices.length)];
+  recentlyUsed.push(pick[1]);
+  if(recentlyUsed.length > 25) recentlyUsed.shift();
+  return pick; // [category, word, difficulty]
+}
+
+function mainAction(){
+  if(state === 'idle' || state === 'done'){
+    const pick = pickWord();
+    currentCat = pick[0];
+    currentWord = [pick[1], pick[2]];
+    renderRevealed();
+    state = 'revealed';
+    document.getElementById('mainBtn').textContent = 'ابدأ المؤقت';
+  } else if(state === 'revealed'){
+    startTimer();
+  }
+}
+
+function renderRevealed(){
+  const cw = document.getElementById('cardWindow');
+  const diffClass = diffClassOf(currentWord[1]);
+
+  if(isTitleCategory(currentCat)){
+    const myRequestId = ++posterRequestId;
+    const grad = marqueeGradients[Math.floor(Math.random()*marqueeGradients.length)];
+
+    if(tmdbApiKey){
+      // show a loading placeholder while we fetch
+      cw.innerHTML = `
+        <div>
+          <div class="poster-loading">جاري تحميل البوستر...</div>
+          <div class="difficulty-tag ${diffClass}">${currentWord[1]}</div>
+          <div class="word ltr">${currentWord[0]}</div>
+          <div class="tap-hint">بس الممثل يشوف الشاشة</div>
+        </div>`;
+
+      const type = isMovieCategory(currentCat) ? 'movie' : 'tv';
+      fetchPoster(currentWord[0], type).then(posterUrl => {
+        if(myRequestId !== posterRequestId) return; // a newer word was revealed meanwhile
+        if(posterUrl){
+          cw.innerHTML = `
+            <div>
+              <img class="poster-img" src="${posterUrl}" alt="poster" />
+              <div class="difficulty-tag ${diffClass}">${currentWord[1]}</div>
+              <div class="word ltr">${currentWord[0]}</div>
+              <div class="tap-hint">بس الممثل يشوف الشاشة</div>
+            </div>`;
+        } else {
+          cw.innerHTML = `
+            <div>
+              <div class="marquee" style="background:${grad}">
+                <div class="m-label">${currentCat.replace(/^[^\s]+\s/,'')}</div>
+              </div>
+              <div class="difficulty-tag ${diffClass}">${currentWord[1]}</div>
+              <div class="word ltr">${currentWord[0]}</div>
+              <div class="tap-hint">ما لكينا بوستر — بطاقة بديلة</div>
+            </div>`;
+        }
+      });
+    } else {
+      cw.innerHTML = `
+        <div>
+          <div class="marquee" style="background:${grad}">
+            <div class="m-label">${currentCat.replace(/^[^\s]+\s/,'')}</div>
+          </div>
+          <div class="difficulty-tag ${diffClass}">${currentWord[1]}</div>
+          <div class="word ltr">${currentWord[0]}</div>
+          <div class="tap-hint">بس الممثل يشوف الشاشة</div>
+        </div>`;
+    }
+  } else {
+    cw.innerHTML = `
+      <div>
+        <div class="difficulty-tag ${diffClass}">${currentWord[1]}</div>
+        <div class="word">${currentWord[0]}</div>
+        <div class="tap-hint">بس الممثل يشوف الشاشة</div>
+      </div>`;
+  }
+}
+
+function renderHidden(){
+  const cw = document.getElementById('cardWindow');
+  const diffClass = diffClassOf(currentWord[1]);
+  const wordClass = isTitleCategory(currentCat) ? 'word ltr hidden-word' : 'word hidden-word';
+  const existingImg = cw.querySelector('.poster-img');
+  const posterHtml = existingImg ? `<img class="poster-img hidden-word" src="${existingImg.src}" alt="poster" />` : '';
+  cw.innerHTML = `
+    <div>
+      ${posterHtml}
+      <div class="difficulty-tag ${diffClass}">${currentWord[1]}</div>
+      <div class="${wordClass}">${currentWord[0]}</div>
+      <div class="tap-hint">التمثيل جارٍ — الفريق يخمن</div>
+    </div>`;
+}
+
+function startTimer(){
+  state = 'running';
+  timeLeft = timeLimit;
+  updateTimerDisplay();
+  renderHidden();
+  document.getElementById('mainControls').innerHTML = `
+    <button class="result-btn got-it" onclick="endRound(true)">صح ✓</button>
+    <button class="result-btn skip-it" onclick="endRound(false)">تخطي</button>
+  `;
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    updateTimerDisplay();
+    if(timeLeft <= 0){ endRound(false); }
+  }, 1000);
+}
+
+function endRound(success){
+  clearInterval(timerInterval);
+  if(success){ adjustScore(turn, 1); }
+  turn = turn === 'A' ? 'B' : 'A';
+  updateTurnLabel();
+  state = 'done';
+  timeLeft = timeLimit;
+  updateTimerDisplay();
+  const nextTeam = turn==='A' ? 'الفريق الأحمر' : 'الفريق الأزرق';
+  document.getElementById('cardWindow').innerHTML = `<div class="prompt-idle">${success ? 'زين! نقطة إضافية.' : 'خلصت الجولة.'} سلّم الجوال لـ${nextTeam} ثم اضغط اظهار الكلمة.</div>`;
+  document.getElementById('mainControls').innerHTML = `<button class="primary" id="mainBtn" onclick="mainAction()">اظهار الكلمة</button>`;
+}
+
+renderCategories();
+renderTimeChips();
+updateTimerDisplay();
+updateTurnLabel();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(e => console.log('SW registration failed', e));
+  });
+}
+</script>
+</body>
+</html>
